@@ -115,6 +115,10 @@ main section h2,main section h3{color:var(--blue);letter-spacing:-.015em}
 </head>
 <body>
 <header><h1>QuantiFERON Value Calculator</h1><p>Annual comparison of QuantiFERON‑TB Gold Plus and tuberculin skin testing</p></header>
+<nav class="views" aria-label="Calculator version">
+<button type="button" id="version1" aria-pressed="true">Version 1</button>
+<button type="button" id="version2" aria-pressed="false">Version 2</button>
+</nav>
 <nav class="views" aria-label="Calculator views">
 <button type="button" id="helpView" aria-pressed="false" aria-controls="helpPanel">Start Here / FAQ</button>
 <button type="button" id="calculatorView" aria-pressed="true" aria-controls="calculatorPanel">Calculator</button>
@@ -175,7 +179,7 @@ main section h2,main section h3{color:var(--blue);letter-spacing:-.015em}
 <p class="note">This draft uses the six state profiles and the labor lookup values saved in the source workbook. Screening outcomes are modeled estimates. TB treatment costs are excluded. Confirm pricing, reimbursement and labor assumptions before sharing an estimate.</p>
 <p class="note">By default, the X-ray setting applies to both cost and profit calculations. QFT reimbursement is based on the applicable patient claim type, with cash collected separately. Excel rules mode restores the workbook’s X-ray behavior and its single-rate reimbursement formula for comparison.</p>
 <p class="note">Contract uses the price you enter. Non-contract uses the Average QFT Pricing column in ContractPricingTable, based on annual QFT test volume. Public Health and Government start at the selected year’s table price and allow a scenario override.</p>
-<p class="note">Selecting a state loads its default X-ray cost and TST non-return rate. Survey Inputs applies the supplied positive-result rates to the number of people screened and uses the Excel Prototype estimate where a rate is missing. Excel Prototype uses the original workbook’s estimates for both tests. Rhode Island uses its saved population inputs with the same formulas. Hospital workforce estimates use the corrected site-specific routine-visit and positive-result follow-up times.</p>
+<p class="note">Selecting a state loads its default X-ray cost and TST non-return rate. Survey Inputs applies the supplied positive-result rates to the number of people screened and uses the Excel Prototype estimate where a rate is missing. Excel Prototype uses the workbook’s estimation method and the selected version’s TST assumptions. Rhode Island uses its saved population inputs with the same formulas. Hospital workforce estimates use the corrected site-specific routine-visit and positive-result follow-up times.</p>
 <p class="note">Source workbook: QFT-TST-Value Calculator-Multi-Center.xlsm. This version covers the workbook’s Clinic and Hospital TST workflows. Excel parity with populated scenarios is pending.</p>
 </details>
 </article>
@@ -188,7 +192,7 @@ main section h2,main section h3{color:var(--blue);letter-spacing:-.015em}
 <h3>What does the study assume?</h3>
 <p>Each scenario models a hospital with in-house QFT processing and blood draw, two-step TST, and new hires only. Study base prices are <strong>$29.43 per QFT test</strong> and <strong>$12.50 per TST</strong>. The study uses state-specific X-ray costs and TST non-return rates.</p>
 <h3>Why did savings change when I switched positivity settings?</h3>
-<p><strong>Survey Inputs</strong> uses a survey rate where supplied and the Excel Prototype estimate elsewhere. For Rhode Island at 1,000 hires, the survey TST rate yields 50 estimated positives versus 71 with the Excel Prototype. Fewer follow-ups lower TST costs, so QFT savings are smaller. At base prices QFT still costs less under both settings.</p>
+<p><strong>Survey Inputs</strong> uses a survey rate where supplied and the Excel Prototype estimate elsewhere. In Version 1, for Rhode Island at 1,000 hires, the survey TST rate yields 50 estimated positives versus 71 with the Excel Prototype. Fewer follow-ups lower TST costs, so QFT savings are smaller. At base prices QFT still costs less under both settings.</p>
 <h3>When does reimbursement count?</h3>
 <p>Only the <strong>Patients</strong> group generates modeled reimbursement. New hires and current employees generate $0 even when a reimbursement rate is visible. Eligible QFT claims depend on the processing and blood-draw settings. The Advanced Excel validation switches reproduce legacy workbook behavior. Leave them unchecked for normal use.</p>
 <h3>How do I reproduce a checked result?</h3>
@@ -279,7 +283,14 @@ const annualPrices = {
   }
 };
 
+const tstVersions = {
+  1: {sensitivity:0.89, alternateFalsePositive:0.226, label:'Version 1'},
+  2: {sensitivity:0.80, alternateFalsePositive:0.20, label:'Version 2'}
+};
+let activeVersion = 1;
+
 function calculate(input) {
+  const tst = tstVersions[input.version ?? 1];
   const profile = profiles[input.state];
   const useStateRates = input.positiveRateSource !== 'excel';
   const clinic = input.facility === 'Clinic';
@@ -297,7 +308,7 @@ function calculate(input) {
     const repeat = n*0.009;
     const foreignBorn = n*profile.foreign;
     const adjustedPopulation = index === 2 ? 1 : 1-infectionRate;
-    const modeledTPositive = estimatedInfections*0.89+adjustedPopulation*((n-foreignBorn)*0.05+foreignBorn*0.226);
+    const modeledTPositive = estimatedInfections*tst.sensitivity+adjustedPopulation*((n-foreignBorn)*0.05+foreignBorn*tst.alternateFalsePositive);
     const tPositive = !useStateRates || profile.tPositiveRate == null ? modeledTPositive : n*profile.tPositiveRate;
     const qPositive = !useStateRates || profile.qPositiveRate == null ? qTruePositive+qFalsePositive : n*profile.qPositiveRate;
     const tNegative = estimatedInfections+adjustedPopulation*n-tPositive;
@@ -389,9 +400,9 @@ function render() {
   element('cash').disabled = element('fee').disabled = !clinic;
   element('qPrice').disabled = !manual;
   if (!clinic) input.fee = 0;
-  element('context').textContent = [input.state,input.facility,input.process,input.draw,input.positiveRateSource === 'excel' ? 'Excel Prototype' : 'Survey Inputs'].join(' · ');
+  element('context').textContent = [tstVersions[activeVersion].label,input.state,input.facility,input.process,input.draw,input.positiveRateSource === 'excel' ? 'Excel Prototype' : 'Survey Inputs'].join(' · ');
   const valid = form.checkValidity();
-  const data = valid ? calculate(input) : null;
+  const data = valid ? calculate({...input,version:activeVersion}) : null;
   element('appliedPriceField').hidden = !volumeTier;
   element('appliedPriceHelp').hidden = input.priceSource === 'contract';
   if (volumeTier) {
@@ -502,16 +513,16 @@ const studyBase = {qPrice:29.43,tPrice:12.50};
 let studyPrices = {...studyBase};
 let activeView = 'calculatorView';
 function renderFindings(hires) {
-  const context = fmt(hires)+' new hires per hospital per year · In-house QFT‑Plus vs. two-step TST';
+  const context = tstVersions[activeVersion].label+' · '+fmt(hires)+' new hires per hospital per year · In-house QFT‑Plus vs. two-step TST';
   const selected = context+' · '+usd(studyPrices.qPrice)+' per QFT‑Plus test / '+usd(studyPrices.tPrice)+' per TST';
   for (const id of ['findings','positivity','time']) element(id+'Caption').textContent = selected;
   element('breakEvenCaption').textContent = context+' · TST prices '+[10,12.50,15].map(usd).join(', ')+' · QFT‑Plus comparison price '+usd(studyPrices.qPrice);
   element('priceCaption').textContent = context+' · Survey Inputs · Original study price range';
-  element('findingsVolume').textContent = fmt(hires)+' new hires per hospital per year';
+  element('findingsVolume').textContent = tstVersions[activeVersion].label+' · '+fmt(hires)+' new hires per hospital per year';
   const scenario = {
     facility:'Hospital', process:'In-house', draw:'In-house',
     patients:0, employees:0, hires, cash:0, two:true,
-    ...studyPrices, priceSource:'contract', fee:0,
+    ...studyPrices, version:activeVersion, priceSource:'contract', fee:0,
     qRate:61.98, drawRate:5, tRate:10.82, xray:true
   };
   const results = Object.entries(profiles).map(([state,profile]) => {
@@ -638,6 +649,14 @@ function showFindings(view) {
 }
 
 for (const id of Object.keys(views)) element(id).addEventListener('click',() => showFindings(id));
+for (const version of [1,2]) {
+  element('version'+version).addEventListener('click',() => {
+    activeVersion = version;
+    for (const id of [1,2]) element('version'+id).setAttribute('aria-pressed',String(id === version));
+    if (views[activeView]) renderFindings(views[activeView]);
+    else if (activeView === 'calculatorView') render();
+  });
+}
 function updateStudyPrices() {
   const valid = element('studyPrices').checkValidity();
   element('studyPriceError').textContent = valid ? '' : 'Enter two nonnegative prices in dollars and cents. Results show the last valid pair.';
