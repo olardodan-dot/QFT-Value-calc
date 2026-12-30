@@ -132,20 +132,6 @@ main section h2,main section h3{color:var(--blue);letter-spacing:-.015em}
 .workflow-card.tst .workflow-path li{background:#f6eddc}
 .workflow-path li:last-child,.workflow-card.tst .workflow-path li:last-child{background:#f1edf8;color:#4c3574}
 .workflow-path small{display:block;font-size:.69rem;font-weight:550;margin-top:3px}
-.workflow-legend{list-style:none;padding:0;margin:0 0 15px;display:flex;gap:8px 15px;flex-wrap:wrap;color:#314d65;font-size:.74rem}
-.workflow-legend li{display:flex;gap:6px;align-items:center}
-.workflow-key{width:12px;height:12px;border-radius:3px;display:inline-block;background:#156780;flex:none}
-.workflow-key.tst{background:#785418}
-.workflow-key.positive{background:#60458d}
-.workflow-axis{display:flex;justify-content:space-between;border-bottom:1px solid #cbd9e3;padding-bottom:5px;color:#47596b;font-size:.68rem;font-variant-numeric:tabular-nums}
-.workflow-sites{list-style:none;margin:5px 0 0;padding:0}
-.workflow-site{display:grid;gap:5px;padding:8px 0}
-.workflow-site-title{font-size:.82rem;font-weight:750}
-.workflow-track{display:flex;align-items:stretch;height:25px;background:#eaf0f4;border-radius:6px;overflow:hidden}
-.workflow-segment{display:grid;place-items:center;flex:none;width:var(--segment);box-shadow:inset -1px 0 #ffffff80;background:#156780;color:white;font-size:.71rem;font-weight:750;font-variant-numeric:tabular-nums}
-.workflow-segment.tst-first{background:#785418}
-.workflow-segment.tst-second{background:#865f26}
-.workflow-segment.positive{background:#60458d}
 .workflow-foot{margin:14px 0 0;color:#496477;font-size:.82rem}
 .workflow-notes{margin-top:14px;margin-bottom:0;background:white;padding:11px 13px;font-size:.83rem}
 .workflow-notes ul{margin:8px 0 0;padding-left:19px}
@@ -168,18 +154,27 @@ main section h2,main section h3{color:var(--blue);letter-spacing:-.015em}
 .story-top select{width:auto;max-width:100%;min-height:34px;margin:2px 0 0;padding:5px 8px;font-size:.81rem}
 .story-total{white-space:nowrap;text-align:right;font-weight:750;color:#173c61;font-size:.72rem}
 .story-total strong{display:block;font-size:clamp(1.4rem,3vw,2.05rem);line-height:1.05}
-.story-rail{position:relative;display:grid;gap:0;padding:12px 14px 12px 20px}
-.story-stop{position:relative;display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 0;min-height:49px}
-.story-stop:not(:last-child)::before{content:"";position:absolute;top:50%;bottom:-50%;left:7px;width:2px;background:#a5bed2}
-.story-dot{position:relative;border-radius:50%;height:16px;width:16px;border:4px solid #245d89;background:white}
-.story-lane.tst .story-dot{border-color:#8c5d22}
-.story-stop.positive .story-dot{border-color:#68498e}
-.story-stop.positive{color:#4e3475}
-.story-stop strong{display:block;font-size:.87rem}
-.story-stop small{display:block;color:#486378;font-size:.72rem}
-.story-min{padding:4px 7px;border-radius:6px;background:#edf4fa;color:#193e60;font-weight:750;font-size:.76rem}
-.story-lane.tst .story-min{background:#faf0df}
-.story-stop.positive .story-min{background:#f0e8f7;color:#4e3475}
+
+.story-rail{position:relative;display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:5px;min-height:155px;padding:14px 8px 12px;background:linear-gradient(0deg,#e4f1ea 0 47%,#eef6fb 47% 100%)}
+.story-rail::before{content:"";position:absolute;top:75px;left:5%;right:5%;height:22px;border-radius:20px;background:#32495c;box-shadow:0 2px 0 #203445}
+.story-rail::after{content:"";position:absolute;top:85px;left:8%;right:8%;border-top:2px dashed #fff9e0;opacity:.9}
+.story-stop{min-width:0;z-index:1;display:grid;grid-template-rows:49px 27px auto;gap:4px;justify-items:center;align-items:start;text-align:center}
+.story-figure{width:44px;height:47px;position:relative;display:block;--scrub:#0f7297}
+.story-figure::before{content:"";position:absolute;top:3px;left:15px;width:14px;height:14px;background:#e6ad83;border-radius:50%;box-shadow:0 -3px 0 #2e4557}
+.story-figure::after{content:"";position:absolute;top:18px;left:8px;width:28px;height:23px;background:var(--scrub);border-radius:12px 12px 5px 5px;box-shadow:0 3px 0 #15334933}
+.story-stop.start .story-figure{--scrub:#607a69}
+.story-stop.tst .story-figure{--scrub:#95662e}
+.story-stop.positive .story-figure{--scrub:#6c4897}
+.story-pin{z-index:1;align-self:center;display:grid;place-items:center;min-width:27px;min-height:24px;padding:2px 4px;border:2px solid white;border-radius:9px;background:#17678a;color:white;font-size:.72rem;font-weight:800;white-space:nowrap;box-shadow:0 2px 4px #20455d66}
+.story-stop.tst .story-pin{background:#815018}
+.story-stop.positive .story-pin{background:#634086}
+.story-stop.start .story-pin{background:#405e51}
+.story-stop strong{font-size:.73rem;color:#203e54;line-height:1.22}
+.story-stop.positive strong{color:#4b3269}
+.workflow-overview table{font-size:.81rem}
+.workflow-overview .workflow-grid{align-items:start}
+.workflow-overview h3{font-size:1rem;margin:4px 0 8px}
+@media(max-width:390px){.story-stop strong{font-size:.65rem}.story-pin{font-size:.66rem}.story-rail{padding-inline:5px}}
 .workflow-overview{margin:15px 0 0;padding:12px;border-radius:12px}
 .workflow-overview[open] summary{margin-bottom:12px}
 @media(max-width:680px){.workflow-story{grid-template-columns:1fr}.story-stop{min-height:42px}.story-top{padding:10px 12px}}
@@ -371,32 +366,13 @@ main section h2,main section h3{color:var(--blue);letter-spacing:-.015em}
 </div>
 </div>
 <details class="workflow-overview"><summary>Compare all seven sites</summary>
-<ul class="workflow-legend" aria-label="Chart legend">
-<li><span class="workflow-key tst" aria-hidden="true"></span>Routine TST step</li>
-<li><span class="workflow-key" aria-hidden="true"></span>Routine QFT-Plus test</li>
-<li><span class="workflow-key positive" aria-hidden="true"></span>Extra time if positive</li>
-</ul>
 <div class="workflow-grid">
-<section class="workflow-card tst" aria-labelledby="workflowTstTitle">
-<h3 id="workflowTstTitle">Two-step TST</h3>
-<ol class="workflow-path" aria-label="TST workflow">
-<li>Place and read<small>Step 1</small></li>
-<li>Place and read<small>Step 2</small></li>
-<li>Follow up<small>If positive</small></li>
-</ol>
-<div class="workflow-axis" aria-hidden="true"><span>0</span><span>25</span><span>50</span><span>75</span><span>100 min</span></div>
-<ul class="workflow-sites" id="workflowTstRows" aria-label="TST staff minutes by surveyed site"></ul>
-</section>
-<section class="workflow-card" aria-labelledby="workflowQftTitle">
-<h3 id="workflowQftTitle">QFT-Plus IGRA</h3>
-<ol class="workflow-path" aria-label="QFT-Plus workflow">
-<li>Draw blood</li>
-<li>Review and chart</li>
-<li>Follow up<small>If positive</small></li>
-</ol>
-<div class="workflow-axis" aria-hidden="true"><span>0</span><span>25</span><span>50</span><span>75</span><span>100 min</span></div>
-<ul class="workflow-sites" id="workflowQftRows" aria-label="QFT-Plus staff minutes by surveyed site"></ul>
-</section>
+<div><h3>TST · staff minutes</h3><div class="table-scroll"><table style="min-width:270px">
+<thead><tr><th scope="col">Site</th><th scope="col">One step</th><th scope="col">Both steps</th><th scope="col">+ if positive</th></tr></thead>
+<tbody id="workflowTstRows"></tbody></table></div></div>
+<div><h3>QFT-Plus · staff minutes</h3><div class="table-scroll"><table style="min-width:240px">
+<thead><tr><th scope="col">Site</th><th scope="col">Routine</th><th scope="col">+ if positive</th></tr></thead>
+<tbody id="workflowQftRows"></tbody></table></div></div>
 </div>
 </details>
 <details class="workflow-notes"><summary>Modeled timing and staff roles</summary>
@@ -755,19 +731,11 @@ const workflowRoleLabels = {rn:'RN',ma:'MA',ph:'Phlebotomist',np:'Nurse practiti
 function workflowRoleSummary(roles) {
   return Object.entries(roles).map(([role,minutes]) => workflowRoleLabels[role]+' '+fmt(minutes)+' min').join(' · ');
 }
-function workflowTimingBar(site,segments) {
-  const scaleMinutes = 100;
-  const label = segments.map(segment => segment.label+': '+fmt(segment.minutes)+' minutes').join(', ');
-  const bars = segments.map(segment =>
-    '<span aria-hidden="true" class="workflow-segment '+segment.kind+'" style="--segment:'+
-    (100*segment.minutes/scaleMinutes)+'%">'+fmt(segment.minutes)+'</span>').join('');
-  return '<li class="workflow-site"><span class="workflow-site-title">'+studySite(site)+
-    '</span><span class="workflow-track" role="img" aria-label="'+label+'">'+bars+'</span></li>';
-}
 let showPositiveWorkflow = false;
-function storyStage(label,minutes,roles,kind='') {
-  return '<div class="story-stop '+kind+'"><span class="story-dot" aria-hidden="true"></span><div><strong>'+
-    label+'</strong><small>'+roles+'</small></div><span class="story-min">'+fmt(minutes)+' min</span></div>';
+function storyStage(label,minutes,kind='') {
+  const marker = minutes === null ? 'Start' : fmt(minutes)+' min';
+  return '<div class="story-stop '+kind+'"><span class="story-figure" aria-hidden="true"></span>'+
+    '<span class="story-pin">'+marker+'</span><strong>'+label+'</strong></div>';
 }
 function renderWorkflowStory() {
   const tst = observedTstWorkflows[element('storyTstSite').value];
@@ -776,15 +744,15 @@ function renderWorkflowStory() {
   const qftMinutes = workflowMinutes(qft.routine);
   const tstExtra = workflowMinutes(tst.positive);
   const qftExtra = workflowMinutes(qft.positive);
-  const followUp = (minutes,roles) => showPositiveWorkflow
-    ? storyStage('Positive-result follow-up',minutes,workflowRoleSummary(roles),'positive') : '';
-  element('storyTstRail').innerHTML =
-    storyStage('Step 1 · Place and read',tstMinutes,workflowRoleSummary(tst.routine))+
-    storyStage('Step 2 · Place and read',tstMinutes,workflowRoleSummary(tst.routine))+
-    followUp(tstExtra,tst.positive);
-  element('storyQftRail').innerHTML =
-    storyStage('Draw, review and chart',qftMinutes,workflowRoleSummary(qft.routine))+
-    followUp(qftExtra,qft.positive);
+  const followUp = minutes => showPositiveWorkflow
+    ? storyStage('Positive follow-up',minutes,'positive') : '';
+  const start = storyStage('New hire',null,'start');
+  element('storyTstRail').innerHTML = start+
+    storyStage('Step 1 · Place and read',tstMinutes,'tst')+
+    storyStage('Step 2 · Place and read',tstMinutes,'tst')+
+    followUp(tstExtra);
+  element('storyQftRail').innerHTML = start+
+    storyStage('Draw, review and chart',qftMinutes)+followUp(qftExtra);
   element('storyTstTotal').textContent = fmt(2*tstMinutes+(showPositiveWorkflow ? tstExtra : 0));
   element('storyQftTotal').textContent = fmt(qftMinutes+(showPositiveWorkflow ? qftExtra : 0));
 }
@@ -805,21 +773,14 @@ function openWorkflow() {
   renderWorkflowStory();
   element('workflowTstRows').innerHTML = Object.keys(observedTstWorkflows).map(site => {
     const {visit,positive} = version3Profiles[site].hospitalTiming;
-    return workflowTimingBar(site,[
-      {kind:'tst-first',label:'First TST step',minutes:visit[1]},
-      {kind:'tst-second',label:'Second TST step',minutes:visit[1]},
-      {kind:'positive',label:'Extra time if positive',minutes:positive[1]}
-    ]);
+    return '<tr><th scope="row">'+studySite(site)+'</th><td>'+fmt(visit[1])+'</td><td>'+fmt(2*visit[1])+'</td><td>+'+fmt(positive[1])+'</td></tr>';
   }).join('');
   element('workflowQftRows').innerHTML = Object.keys(qftWorkflows).map(site => {
     const {visit,positive} = version3Profiles[site].hospitalTiming;
-    return workflowTimingBar(site,[
-      {kind:'qft',label:'Routine QFT-Plus test',minutes:visit[0]},
-      {kind:'positive',label:'Extra time if positive',minutes:positive[0]}
-    ]);
+    return '<tr><th scope="row">'+studySite(site)+'</th><td>'+fmt(visit[0])+'</td><td>+'+fmt(positive[0])+'</td></tr>';
   }).join('');
   element('workflowRoles').innerHTML = [...Object.entries(observedTstWorkflows),...Object.entries(qftWorkflows)]
-    .map(([site,workflow]) => '<li><strong>'+studySite(site)+'</strong> · '+workflowRoleSummary(workflow.routine)+'</li>').join('');
+    .map(([site,workflow]) => '<li><strong>'+studySite(site)+'</strong> · Routine: '+workflowRoleSummary(workflow.routine)+' · Positive follow-up: '+workflowRoleSummary(workflow.positive)+'</li>').join('');
   element('workflowTstNote').textContent = 'The four QFT-Plus sites use the three surveyed TST sites’ average: '+
     fmt(workflowMinutes(averageTstWorkflow.routine))+' minutes per step and '+
     fmt(workflowMinutes(averageTstWorkflow.positive))+' extra minutes per positive result.';
