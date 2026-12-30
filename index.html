@@ -202,6 +202,17 @@ main section h2,main section h3{color:var(--blue);letter-spacing:-.015em}
 .story-pin{align-self:center;min-height:22px}
 .story-stop strong{font-size:.68rem}
 @media(max-width:390px){.story-route{gap:2px}.story-role{font-size:.57rem}.story-stop strong{font-size:.61rem}}
+
+.workflow-story{align-items:start}
+.story-top{align-items:center;padding:10px 13px}
+.story-top h3{margin:0}
+.story-count{font-size:.73rem;color:#36546a}
+.story-site+.story-site{border-top:1px solid #cbdce8}
+.story-site-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:8px 12px 3px}
+.story-site-head h4{margin:0;font-size:.89rem;color:#183d5b}
+.story-total strong{display:inline;font-size:1.12rem;margin-right:2px}
+.story-site .story-rail{padding-top:4px;padding-bottom:5px}
+.story-site .story-route-label{margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -379,14 +390,12 @@ main section h2,main section h3{color:var(--blue);letter-spacing:-.015em}
 </div>
 <div class="workflow-story">
 <div class="story-lane tst">
-<div class="story-top"><div><h3>Two-step TST</h3><label for="storyTstSite">Site</label><select id="storyTstSite"></select></div>
-<div class="story-total" aria-live="polite"><strong id="storyTstTotal"></strong>staff minutes</div></div>
-<div class="story-rail" id="storyTstRail"></div>
+<div class="story-top"><h3>Two-step TST</h3><span class="story-count">3 surveyed sites</span></div>
+<div id="storyTstRail"></div>
 </div>
 <div class="story-lane">
-<div class="story-top"><div><h3>QFT-Plus IGRA</h3><label for="storyQftSite">Site</label><select id="storyQftSite"></select></div>
-<div class="story-total" aria-live="polite"><strong id="storyQftTotal"></strong>staff minutes</div></div>
-<div class="story-rail" id="storyQftRail"></div>
+<div class="story-top"><h3>QFT-Plus IGRA</h3><span class="story-count">4 surveyed sites</span></div>
+<div id="storyQftRail"></div>
 </div>
 </div>
 <details class="workflow-overview"><summary>Compare all seven sites</summary>
@@ -763,25 +772,22 @@ function storyStage(label,role,minutes,kind='') {
     ' min</span><strong>'+label+'</strong></div>';
 }
 function renderWorkflowStory() {
-  const tstSite = element('storyTstSite').value;
-  const qftSite = element('storyQftSite').value;
-  const tst = observedTstWorkflows[tstSite];
-  const qft = qftWorkflows[qftSite];
-  const tstMinutes = workflowMinutes(tst.routine);
-  const qftMinutes = workflowMinutes(qft.routine);
-  const tstExtra = workflowMinutes(tst.positive);
-  const qftExtra = workflowMinutes(qft.positive);
-  const route = (title,tasks,kind='') => '<h4 class="story-route-label '+kind+'">'+title+
-    '</h4><div class="story-route '+kind+'">'+tasks.map(([label,role,minutes]) =>
+  const route = (title,tasks,kind='') => '<h5 class="story-route-label '+kind+'">'+title+
+    '</h5><div class="story-route '+kind+'">'+tasks.map(([label,role,minutes]) =>
       storyStage(label,role,minutes,kind === 'follow' ? 'positive' : kind)).join('')+'</div>';
-  const followUp = roles => showPositiveWorkflow ? route('Extra after a positive result',
-    Object.entries(roles).map(([role,minutes]) => ['Follow-up',role,minutes]),'follow') : '';
-  element('storyTstRail').innerHTML = route('One TST step · repeat for step 2',workflowTasks[tstSite],'tst')+followUp(tst.positive);
-  element('storyQftRail').innerHTML = route('One QFT-Plus test',workflowTasks[qftSite])+followUp(qft.positive);
-  element('storyTstTotal').textContent = fmt(2*tstMinutes+(showPositiveWorkflow ? tstExtra : 0));
-  element('storyQftTotal').textContent = fmt(qftMinutes+(showPositiveWorkflow ? qftExtra : 0));
+  const panel = (site,workflow,isTst) => {
+    const routine = workflowMinutes(workflow.routine)*(isTst ? 2 : 1);
+    const total = routine+(showPositiveWorkflow ? workflowMinutes(workflow.positive) : 0);
+    const follow = showPositiveWorkflow ? route('Extra after a positive result',
+      Object.entries(workflow.positive).map(([role,minutes]) => ['Follow-up',role,minutes]),'follow') : '';
+    return '<article class="story-site"><div class="story-site-head"><h4>'+studySite(site)+'</h4>'+
+      '<span class="story-total"><strong>'+fmt(total)+'</strong> staff min</span></div><div class="story-rail">'+
+      route(isTst ? 'One TST step · repeat for step 2' : 'One QFT-Plus test',workflowTasks[site],isTst ? 'tst' : '')+
+      follow+'</div></article>';
+  };
+  element('storyTstRail').innerHTML = Object.entries(observedTstWorkflows).map(([site,w]) => panel(site,w,true)).join('');
+  element('storyQftRail').innerHTML = Object.entries(qftWorkflows).map(([site,w]) => panel(site,w,false)).join('');
 }
-for (const id of ['storyTstSite','storyQftSite']) element(id).addEventListener('change',renderWorkflowStory);
 for (const [id,positive] of [['storyRoutine',false],['storyPositive',true]]) {
   element(id).addEventListener('click',() => {
     showPositiveWorkflow = positive;
@@ -791,10 +797,6 @@ for (const [id,positive] of [['storyRoutine',false],['storyPositive',true]]) {
   });
 }
 function openWorkflow() {
-  for (const [id,workflows] of [['storyTstSite',observedTstWorkflows],['storyQftSite',qftWorkflows]]) {
-    const select = element(id);
-    if (!select.options.length) select.replaceChildren(...Object.keys(workflows).map(site => new Option(studySite(site),site)));
-  }
   renderWorkflowStory();
   element('workflowTstRows').innerHTML = Object.keys(observedTstWorkflows).map(site => {
     const {visit,positive} = version3Profiles[site].hospitalTiming;
