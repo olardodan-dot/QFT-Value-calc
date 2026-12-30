@@ -238,7 +238,7 @@ main section h2,main section h3{color:var(--blue);letter-spacing:-.015em}
 <p>Tennessee Site 2 uses 10 RN minutes and 5 MA minutes per TST step, plus 24 nurse practitioner minutes per positive case. Its survey reports 1% TST positivity, 20% non-compliance and a $189 chest X-ray cost.</p>
 <p id="newSiteVolume"></p>
 <p class="note">Version 3 uses the submitted state wage rates per minute. TST comparator workflows use the average staff-role minutes from California, Rhode Island and Tennessee Site 2. Existing TST non-return labor rates are retained, with one modeled repeat placement per non-return. Non-compliance is 17% at the four IGRA sites, 10% in California and 20% in Rhode Island and Tennessee Site 2.</p>
-<p class="note">QFT-Plus labor costs for California and Rhode Island use the existing estimates. Tennessee Site 2 uses the updated original Tennessee site's QFT-Plus labor costs as a proxy, with its own staff-hour inputs of 11 routine minutes and 31 minutes per positive case. The base case uses $29.43 per QFT-Plus test and $12.50 per TST. The price grid also includes the $27.61 paper scenario.</p>
+<p class="note">QFT-Plus labor costs for California and Rhode Island use the existing estimates. Tennessee Site 2 uses the updated original Tennessee site's QFT-Plus labor costs as a proxy, with 11 routine minutes and the surveyed QFT-Plus sites’ average positive follow-up time for staff-hour estimates. This timing is applied separately from the existing cost inputs. The base case uses $29.43 per QFT-Plus test and $12.50 per TST. The price grid also includes the $27.61 paper scenario.</p>
 </section>
 <p>Each tab is a preset hospital scenario with in-house QFT processing and blood draw, two-step TST, and state-specific X-ray costs and TST non-return rates. Switching tabs changes the new-hire count. Main Calculator inputs are separate.</p>
 <form class="study-prices" id="studyPrices">
@@ -326,7 +326,7 @@ main section h2,main section h3{color:var(--blue);letter-spacing:-.015em}
 <div class="workflow-scroll"><table>
 <thead><tr><th scope="col">Surveyed QFT-Plus site</th><th scope="col">Routine test</th><th scope="col">Extra if positive</th></tr></thead>
 <tbody id="workflowQftRows"></tbody></table></div>
-<p class="workflow-foot">Version 3 uses 11 routine minutes and 31 extra minutes per positive QFT-Plus result for the three TST sites.</p>
+<p class="workflow-foot" id="workflowQftNote"></p>
 </section>
 </div>
 <p class="workflow-foot">Positive follow-up minutes are added separately. TST routine times exclude non-return follow-up.</p>
@@ -651,6 +651,9 @@ const averageTstWorkflow = {
 const workflowMinutes = roles => Object.values(roles).reduce((total,minutes) => total+minutes,0);
 const workflowCost = (roles,wages) => Object.entries(roles).reduce(
   (total,[role,minutes]) => total+minutes*wages[role],0);
+const qftObservedWorkflows = Object.values(qftWorkflows);
+const averageQftPositiveMinutes = qftObservedWorkflows.reduce(
+  (total,workflow) => total+workflowMinutes(workflow.positive),0)/qftObservedWorkflows.length;
 const version3Profiles = Object.fromEntries(
   [...Object.entries(profiles),[provisionalSite,tennesseeSite2]].map(([site,profile]) => {
     const isSite2 = site === provisionalSite;
@@ -663,7 +666,7 @@ const version3Profiles = Object.fromEntries(
       hospitalTiming:{
         visit:[qft ? workflowMinutes(qft.routine) : 11,
           workflowMinutes(tst.routine)],
-        positive:[qft ? workflowMinutes(qft.positive) : 31,
+        positive:[qft ? workflowMinutes(qft.positive) : averageQftPositiveMinutes,
           workflowMinutes(tst.positive)]
       },
       t:{...profile.t,17:2*workflowCost(tst.routine,wages),25:workflowCost(tst.positive,wages)},
@@ -693,6 +696,8 @@ function openWorkflow() {
   element('workflowTstNote').textContent = 'The four QFT-Plus sites use the three surveyed TST sites’ average: '+
     fmt(workflowMinutes(averageTstWorkflow.routine))+' minutes per step and '+
     fmt(workflowMinutes(averageTstWorkflow.positive))+' extra minutes per positive result.';
+  element('workflowQftNote').textContent = 'The three TST sites use 11 routine minutes and '+
+    averageQftPositiveMinutes.toFixed(2)+' extra minutes per positive QFT-Plus result, the average of the four surveyed QFT-Plus workflows.';
   element('workflowDialog').showModal();
 }
 element('openWorkflow').addEventListener('click',openWorkflow);
