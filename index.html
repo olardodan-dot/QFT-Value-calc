@@ -118,7 +118,9 @@ main section h2,main section h3{color:var(--blue);letter-spacing:-.015em}
 <nav class="views" aria-label="Calculator version">
 <button type="button" id="version1" aria-pressed="true">Version 1</button>
 <button type="button" id="version2" aria-pressed="false">Version 2</button>
+<button type="button" id="version3" aria-pressed="false">Version 3</button>
 </nav>
+<p class="note" id="versionDescription" aria-live="polite"></p>
 <nav class="views" aria-label="Calculator views">
 <button type="button" id="helpView" aria-pressed="false" aria-controls="helpPanel">Start Here / FAQ</button>
 <button type="button" id="calculatorView" aria-pressed="true" aria-controls="calculatorPanel">Calculator</button>
@@ -202,6 +204,13 @@ main section h2,main section h3{color:var(--blue);letter-spacing:-.015em}
 <main id="findingsPanel" class="findings" hidden>
 <section aria-labelledby="findingsTitle">
 <div class="report-head"><div><h2 id="findingsTitle">Sensitivity Analysis on Multicenter Cost</h2><p id="findingsVolume"></p></div><button type="button" id="printFindings">Print / PDF</button></div>
+<section id="newSitePreview" hidden aria-labelledby="newSiteTitle">
+<h3 id="newSiteTitle">Tennessee Site 2 · Study assumptions</h3>
+<p>Tennessee Site 2 uses 10 RN minutes and 5 MA minutes per TST step, plus 24 nurse practitioner minutes per positive case. Its survey reports 1% TST positivity, 20% non-compliance and a $189 chest X-ray cost.</p>
+<p id="newSiteVolume"></p>
+<p class="note">Version 3 uses the submitted state wage rates per minute. TST comparator workflows use the average staff-role minutes from California, Rhode Island and Tennessee Site 2. Existing TST non-return labor rates are retained, with one modeled repeat placement per non-return. Non-compliance is 17% at the four IGRA sites, 10% in California and 20% in Rhode Island and Tennessee Site 2.</p>
+<p class="note">QFT-Plus labor costs for California and Rhode Island use the existing estimates. Tennessee Site 2 uses the updated original Tennessee site's QFT-Plus labor costs as a proxy, with its own staff-hour inputs of 11 routine minutes and 31 minutes per positive case. The base case uses $29.43 per QFT-Plus test and $12.50 per TST. The price grid also includes the $27.61 paper scenario.</p>
+</section>
 <p>Each tab is a preset hospital scenario with in-house QFT processing and blood draw, two-step TST, and state-specific X-ray costs and TST non-return rates. Switching tabs changes the new-hire count. Main Calculator inputs are separate.</p>
 <form class="study-prices" id="studyPrices">
 <label>QFT price per test ($)<input id="studyQft" type="number" min="0" step="0.01" value="29.43" required></label>
@@ -284,14 +293,15 @@ const annualPrices = {
 };
 
 const tstVersions = {
-  1: {sensitivity:0.89, alternateFalsePositive:0.226, label:'Version 1'},
-  2: {sensitivity:0.80, alternateFalsePositive:0.20, label:'Version 2'}
+  1: {sensitivity:0.89, alternateFalsePositive:0.226, label:'Version 1', description:'Six-site calculator with the original TST assumptions: 89% sensitivity and 77.4% specificity in the subgroup the model treats as BCG-vaccinated.'},
+  2: {sensitivity:0.80, alternateFalsePositive:0.20, label:'Version 2', description:'Six-site calculator with 80% TST sensitivity and 80% specificity in the subgroup the model treats as BCG-vaccinated.'},
+  3: {sensitivity:0.80, alternateFalsePositive:0.20, label:'Version 3', description:'Seven-site analysis using Version 2 test performance, revised labor workflows and survey-reported 1% TST positivity at Tennessee Site 2.'}
 };
 let activeVersion = 1;
 
 function calculate(input) {
   const tst = tstVersions[input.version ?? 1];
-  const profile = profiles[input.state];
+  const profile = input.studyProfile ?? profiles[input.state];
   const useStateRates = input.positiveRateSource !== 'excel';
   const clinic = input.facility === 'Clinic';
   const inHouse = input.process === 'In-house';
@@ -508,12 +518,114 @@ element('print').addEventListener('click',() => window.print());
 element('printFindings').addEventListener('click',() => window.print());
 
 const studySiteNames = {California:'Sutter (CA)',Minnesota:'Mayo (MN)',Pennsylvania:'UPenn (PA)',Tennessee:'VUMC (TN)'};
+const provisionalSite = 'Tennessee Site 2';
+const tennessee = profiles.Tennessee;
+const tennesseeSite2 = {
+  ...tennessee, xray:189, nonreturn:20, tPositiveRate:0.01, qPositiveRate:null
+};
+// Per-minute wages supplied for the study, in USD. Roles absent from a workflow have zero minutes.
+const studyWages = {
+  "California": {
+    "md": 2.11,
+    "ph": 0.4,
+    "rn": 1.03,
+    "ma": 0.38,
+    "np": null
+  },
+  "Minnesota": {
+    "md": 2.26,
+    "ph": 0.34,
+    "rn": 0.71,
+    "ma": 0.37,
+    "np": 0.97
+  },
+  "Oregon": {
+    "md": 2.06,
+    "ph": 0.37,
+    "rn": 0.85,
+    "ma": 0.37,
+    "np": 1.09
+  },
+  "Pennsylvania": {
+    "md": 2.15,
+    "ph": 0.33,
+    "rn": 0.66,
+    "ma": 0.32,
+    "np": 0.96
+  },
+  "Tennessee": {
+    "md": 1.19,
+    "ph": 0.28,
+    "rn": 0.59,
+    "ma": 0.29,
+    "np": 0.81
+  },
+  "Rhode Island": {
+    "md": 1.71,
+    "ph": 0.37,
+    "rn": 0.71,
+    "ma": 0.33,
+    "np": null
+  }
+};
+const qftWorkflows = {
+  Minnesota:{routine:{ph:10},positive:{rn:10,np:5,md:37}},
+  Oregon:{routine:{rn:11},positive:{rn:13,md:30}},
+  Pennsylvania:{routine:{ma:5,rn:10},positive:{rn:5,np:12,md:60}},
+  Tennessee:{routine:{rn:8},positive:{rn:5,np:10,md:30}}
+};
+const averageTstWorkflow = {
+  routine:{rn:31/3,ma:28/3},positive:{rn:8,md:20/3,np:8}
+};
+const observedTstWorkflows = {
+  California:{routine:{rn:10,ma:13},positive:{rn:16,md:10}},
+  'Rhode Island':{routine:{rn:11,ma:10},positive:{rn:8,md:10}},
+  [provisionalSite]:{routine:{rn:10,ma:5},positive:{np:24}}
+};
+const workflowMinutes = roles => Object.values(roles).reduce((total,minutes) => total+minutes,0);
+const workflowCost = (roles,wages) => Object.entries(roles).reduce(
+  (total,[role,minutes]) => total+minutes*wages[role],0);
+const version3Profiles = Object.fromEntries(
+  [...Object.entries(profiles),[provisionalSite,tennesseeSite2]].map(([site,profile]) => {
+    const isSite2 = site === provisionalSite;
+    const wages = studyWages[isSite2 ? 'Tennessee' : site];
+    const tst = observedTstWorkflows[site] ?? averageTstWorkflow;
+    const qft = qftWorkflows[site];
+    const qftLabor = isSite2 ? qftWorkflows.Tennessee : qft;
+    return [site,{
+      ...profile,
+      hospitalTiming:{
+        visit:[qft ? workflowMinutes(qft.routine) : 11,
+          workflowMinutes(tst.routine)],
+        positive:[qft ? workflowMinutes(qft.positive) : 31,
+          workflowMinutes(tst.positive)]
+      },
+      t:{...profile.t,17:2*workflowCost(tst.routine,wages),25:workflowCost(tst.positive,wages)},
+      q:qftLabor ? {...profile.q,10:workflowCost(qftLabor.routine,wages),
+        12:workflowCost(qftLabor.positive,wages)} : profile.q
+    }];
+  })
+);
 const studySite = state => studySiteNames[state] ?? state;
 const studyBase = {qPrice:29.43,tPrice:12.50};
-let studyPrices = {...studyBase};
+const pricesByVersion = {1:{...studyBase},2:{...studyBase},3:{...studyBase}};
+let studyPrices = pricesByVersion[activeVersion];
 let activeView = 'calculatorView';
 function renderFindings(hires) {
-  const context = tstVersions[activeVersion].label+' · '+fmt(hires)+' new hires per hospital per year · In-house QFT‑Plus vs. two-step TST';
+  const publicationPreview = activeVersion === 3;
+  element('newSitePreview').hidden = !publicationPreview;
+  if (publicationPreview) {
+    const scheduledPlacements = hires * 2;
+    const nonreturns = hires * tennesseeSite2.nonreturn / 100;
+    element('newSiteVolume').textContent =
+      fmt(scheduledPlacements) + ' scheduled placements + ' + fmt(nonreturns) +
+      ' modeled repeat placements = ' + fmt(scheduledPlacements + nonreturns) +
+      ' modeled paid TST placements. Routine staff time is ' +
+      fmt(scheduledPlacements * version3Profiles[provisionalSite].hospitalTiming.visit[1] / 60) +
+      ' hours before follow-up. At 1% survey-reported TST positivity, the model estimates ' +
+      fmt(Math.round(hires * tennesseeSite2.tPositiveRate)) + ' positive results.';
+  }
+  const context = tstVersions[activeVersion].label+(publicationPreview ? ' · 7 sites' : '')+' · '+fmt(hires)+' new hires per hospital per year · In-house QFT‑Plus vs. two-step TST';
   const selected = context+' · '+usd(studyPrices.qPrice)+' per QFT‑Plus test / '+usd(studyPrices.tPrice)+' per TST';
   for (const id of ['findings','positivity','time']) element(id+'Caption').textContent = selected;
   element('breakEvenCaption').textContent = context+' · TST prices '+[10,12.50,15].map(usd).join(', ')+' · QFT‑Plus comparison price '+usd(studyPrices.qPrice);
@@ -525,8 +637,14 @@ function renderFindings(hires) {
     ...studyPrices, version:activeVersion, priceSource:'contract', fee:0,
     qRate:61.98, drawRate:5, tRate:10.82, xray:true
   };
-  const results = Object.entries(profiles).map(([state,profile]) => {
-    const input = {...scenario,state,xPrice:profile.xray,nonreturn:profile.nonreturn ?? 25};
+  const studyProfiles = Object.entries(publicationPreview ? version3Profiles : profiles);
+  const updatedNonreturnSites = ['Minnesota','Oregon','Pennsylvania','Tennessee'];
+  const inputs = studyProfiles.map(([site,profile]) => [site,{
+    ...scenario, state:site, xPrice:profile.xray,
+    studyProfile:profile,
+    nonreturn:publicationPreview && updatedNonreturnSites.includes(site) ? 17 : (profile.nonreturn ?? 25)
+  }]);
+  const results = inputs.map(([state,input]) => {
     const defaultsRun = calculate({...input,positiveRateSource:'state'});
     const excelRun = calculate({...input,positiveRateSource:'excel'});
     return {state,defaultsRun,excelRun,change:defaultsRun.gain-excelRun.gain};
@@ -548,12 +666,12 @@ function renderFindings(hires) {
     totalKpi(surveySavings,'Survey Inputs')+totalKpi(prototypeSavings,'Excel Prototype','prototype');
   element('findingsSummary').textContent = 'QFT‑Plus costs less in '+savesUnderBoth+' of '+results.length+' sites under both positivity assumptions. '+studySite(largest.state)+' shows the largest difference: '+usd(largest.defaultsRun.gain)+' in savings with Survey Inputs versus '+usd(largest.excelRun.gain)+' with the Excel Prototype.';
 
-  const priceResults = [27.26,29.43,45,60].map(qPrice => ({
+  const studyPriceGrid = publicationPreview ? [20,27.61,29.43,45,60] : [27.26,29.43,45,60];
+  const priceResults = studyPriceGrid.map(qPrice => ({
     qPrice,
     outcomes:[10,12.50,15].map(tPrice => {
-      const stateSavings = Object.entries(profiles).map(([state,profile]) =>
-        calculate({...scenario,state,qPrice,tPrice,xPrice:profile.xray,
-          nonreturn:profile.nonreturn ?? 25,positiveRateSource:'state'}).gain);
+      const stateSavings = inputs.map(([,input]) =>
+        calculate({...input,qPrice,tPrice,positiveRateSource:'state'}).gain);
       return {tPrice,total:stateSavings.reduce((sum,gain) => sum+gain,0),
         positiveStates:stateSavings.filter(gain => gain > 0).length};
     })
@@ -580,10 +698,10 @@ function renderFindings(hires) {
     for (const run of [defaultsRun, excelRun]) {
       const atLowTst = scenario.qPrice+(run.gain+(10-scenario.tPrice)*run.tTests)/run.qPaid;
       const atHighTst = scenario.qPrice+(run.gain+(15-scenario.tPrice)*run.tTests)/run.qPaid;
-      if (atLowTst <= 60 && atHighTst >= 27.26) withinRange.add(state);
+      if (atLowTst <= 60 && atHighTst >= studyPriceGrid[0]) withinRange.add(state);
     }
   }
-  element('breakEvenSummary').textContent = 'Across the modeled TST price range and both positivity assumptions, '+withinRange.size+' of '+results.length+' sites reach break-even within the '+usd(27.26)+'–'+usd(60)+' QFT‑Plus study range.';
+  element('breakEvenSummary').textContent = 'Across the modeled TST price range and both positivity assumptions, '+withinRange.size+' of '+results.length+' sites reach break-even within the '+usd(studyPriceGrid[0])+'–'+usd(60)+' QFT‑Plus study range.';
   const hoursSaved = (run,qFactor=1,tFactor=1) => run.qHours === null || run.tHours === null
     ? null : run.tHours*tFactor-run.qHours*qFactor;
   element('positivityOverviewRows').innerHTML = results.map(({state,defaultsRun,excelRun,change}) => {
@@ -649,10 +767,15 @@ function showFindings(view) {
 }
 
 for (const id of Object.keys(views)) element(id).addEventListener('click',() => showFindings(id));
-for (const version of [1,2]) {
+for (const version of [1,2,3]) {
   element('version'+version).addEventListener('click',() => {
     activeVersion = version;
-    for (const id of [1,2]) element('version'+id).setAttribute('aria-pressed',String(id === version));
+    studyPrices = pricesByVersion[version];
+    element('studyQft').value = studyPrices.qPrice;
+    element('studyTst').value = studyPrices.tPrice;
+    element('studyPriceError').textContent = '';
+    element('versionDescription').textContent = tstVersions[version].description;
+    for (const id of [1,2,3]) element('version'+id).setAttribute('aria-pressed',String(id === version));
     if (views[activeView]) renderFindings(views[activeView]);
     else if (activeView === 'calculatorView') render();
   });
@@ -662,11 +785,13 @@ function updateStudyPrices() {
   element('studyPriceError').textContent = valid ? '' : 'Enter two nonnegative prices in dollars and cents. Results show the last valid pair.';
   if (!valid) return;
   studyPrices = {qPrice:element('studyQft').valueAsNumber,tPrice:element('studyTst').valueAsNumber};
+  pricesByVersion[activeVersion] = studyPrices;
   if (views[activeView]) renderFindings(views[activeView]);
 }
 element('studyPrices').addEventListener('input',updateStudyPrices);
 element('studyPrices').addEventListener('reset',() => setTimeout(updateStudyPrices,0));
 element('studyPrices').addEventListener('submit',event => event.preventDefault());
+element('versionDescription').textContent = tstVersions[activeVersion].description;
 defaults();
 render();
 </script>
