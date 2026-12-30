@@ -184,10 +184,6 @@ main section h2,main section h3{color:var(--blue);letter-spacing:-.015em}
 .story-route-label{margin:0 1px 6px;font-size:.73rem;font-weight:750;color:#27485b}
 .story-route-label.follow{color:#5b3b82;margin-top:9px}
 .story-route{position:relative;display:grid;grid-auto-columns:minmax(0,1fr);grid-auto-flow:column;gap:5px;padding:5px 0 6px}
-.story-route::before{content:"";position:absolute;top:65px;left:4%;right:4%;border-top:15px solid #344d5c;border-radius:10px}
-.story-route::after{content:"";position:absolute;top:72px;left:7%;right:7%;border-top:1px dashed #fff8e5}
-.story-route.follow::before{border-top-color:#e4d8f1}
-.story-route.follow::after{border-top-color:#6b4a99}
 .story-stop{grid-template-rows:32px 17px 22px auto;gap:4px}
 .story-figure{height:32px;width:38px}
 .story-figure::before{top:2px;left:14px;width:10px;height:10px;background:var(--skin,#d49b73);box-shadow:0 -2px 0 var(--hair,#263849)}
@@ -213,6 +209,12 @@ main section h2,main section h3{color:var(--blue);letter-spacing:-.015em}
 .story-total strong{display:inline;font-size:1.12rem;margin-right:2px}
 .story-site .story-rail{padding-top:4px;padding-bottom:5px}
 .story-site .story-route-label{margin-bottom:4px}
+
+.story-scale-label{font-size:.72rem;color:#446075;margin-left:auto}
+.story-time-track{display:flex;position:relative;height:13px;margin:4px 1px 2px;border-radius:6px;overflow:hidden;background:repeating-linear-gradient(to right,#d9e7ec 0,#d9e7ec calc(25% - 1px),#a7bfcc calc(25% - 1px),#a7bfcc 25%)}
+.story-time-segment{flex:0 0 var(--time-width);height:100%;background:#344d5c;box-shadow:inset -1px 0 #fff8e5}
+.story-time-track.follow .story-time-segment{background:#65458d;box-shadow:inset -1px 0 #eee2fb}
+.story-time-axis{display:flex;justify-content:space-between;margin:0 1px 4px;font-size:.62rem;color:#425b70;font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -387,6 +389,7 @@ main section h2,main section h3{color:var(--blue);letter-spacing:-.015em}
 <button type="button" id="storyRoutine" aria-pressed="true">Routine only</button>
 <button type="button" id="storyPositive" aria-pressed="false">Positive result</button>
 </div>
+<span class="story-scale-label">Same scale for every route · minutes</span>
 </div>
 <div class="workflow-story">
 <div class="story-lane tst">
@@ -772,9 +775,19 @@ function storyStage(label,role,minutes,kind='') {
     ' min</span><strong>'+label+'</strong></div>';
 }
 function renderWorkflowStory() {
-  const route = (title,tasks,kind='') => '<h5 class="story-route-label '+kind+'">'+title+
-    '</h5><div class="story-route '+kind+'">'+tasks.map(([label,role,minutes]) =>
-      storyStage(label,role,minutes,kind === 'follow' ? 'positive' : kind)).join('')+'</div>';
+  const scale = 80;
+  const route = (title,tasks,kind='') => {
+    const total = tasks.reduce((sum,[,,minutes]) => sum+minutes,0);
+    const segments = tasks.map(([label,role,minutes]) =>
+      '<span aria-hidden="true" class="story-time-segment" style="--time-width:'+
+      (100*minutes/scale)+'%"></span>').join('');
+    return '<h5 class="story-route-label '+kind+'">'+title+
+      '</h5><div class="story-route '+kind+'">'+tasks.map(([label,role,minutes]) =>
+        storyStage(label,role,minutes,kind === 'follow' ? 'positive' : kind)).join('')+
+      '</div><div class="story-time-track '+kind+'" role="img" aria-label="'+fmt(total)+
+      ' staff minutes on a 0 to '+scale+' minute scale">'+segments+'</div>'+
+      '<div class="story-time-axis" aria-hidden="true"><span>0</span><span>20</span><span>40</span><span>60</span><span>80 min</span></div>';
+  };
   const panel = (site,workflow,isTst) => {
     const routine = workflowMinutes(workflow.routine)*(isTst ? 2 : 1);
     const total = routine+(showPositiveWorkflow ? workflowMinutes(workflow.positive) : 0);
