@@ -574,13 +574,17 @@ const qftWorkflows = {
   Pennsylvania:{routine:{ma:5,rn:10},positive:{rn:5,np:12,md:60}},
   Tennessee:{routine:{rn:8},positive:{rn:5,np:10,md:30}}
 };
-const averageTstWorkflow = {
-  routine:{rn:31/3,ma:28/3},positive:{rn:8,md:20/3,np:8}
-};
 const observedTstWorkflows = {
-  California:{routine:{rn:10,ma:13},positive:{rn:16,md:10}},
+  California:{routine:{rn:5,ma:18},positive:{rn:16,md:10}},
   'Rhode Island':{routine:{rn:11,ma:10},positive:{rn:8,md:10}},
   [provisionalSite]:{routine:{rn:10,ma:5},positive:{np:24}}
+};
+const observedTstSites = Object.values(observedTstWorkflows);
+const averageTstRoutine = Object.fromEntries(['rn','ma'].map(role => [
+  role, observedTstSites.reduce((total,workflow) => total+workflow.routine[role],0)/observedTstSites.length
+]));
+const averageTstWorkflow = {
+  routine:averageTstRoutine,positive:{rn:8,md:20/3,np:8}
 };
 const workflowMinutes = roles => Object.values(roles).reduce((total,minutes) => total+minutes,0);
 const workflowCost = (roles,wages) => Object.entries(roles).reduce(
