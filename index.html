@@ -125,16 +125,31 @@ main section h2,main section h3{color:var(--blue);letter-spacing:-.015em}
 .workflow-card{margin:0;border-radius:16px;border-top:5px solid #196f9b;min-width:0;padding:18px}
 .workflow-card.tst{border-top-color:#98702b}
 .workflow-card h3{font-size:1.25rem;margin-bottom:4px}.workflow-card>p{margin:0 0 16px;color:#476578;font-size:.89rem}
-.workflow-steps{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:9px}
-.workflow-steps li{padding:10px 12px;background:#eaf4fa;border-left:3px solid #196f9b;border-radius:8px;font-size:.9rem}
-.workflow-card.tst .workflow-steps li{background:#f9f2e5;border-left-color:#98702b}
-.workflow-steps strong{display:block;color:#183247}
-.workflow-steps span{color:#435e71;font-size:.82rem}
-.workflow-scroll{overflow-x:auto}.workflow-card table{font-size:.84rem;min-width:295px}
-.workflow-card th:first-child{text-align:left}.workflow-card thead th{color:#35566a}
-.workflow-card td,.workflow-card th{padding:7px 4px}
-.workflow-routine{display:block;color:#496477;font-size:.73rem;margin-top:3px;font-weight:400}
+
+.workflow-path{list-style:none;margin:0 0 18px;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}
+.workflow-path li{position:relative;display:grid;align-content:center;min-height:67px;padding:8px;border-radius:10px;background:#e6f1f8;color:#17354e;font-size:.76rem;font-weight:700;text-align:center}
+.workflow-path li:not(:last-child)::after{content:"→";position:absolute;left:100%;width:13px;top:50%;transform:translateY(-50%);color:#36576c;font-size:.95rem}
+.workflow-card.tst .workflow-path li{background:#f6eddc}
+.workflow-path li:last-child,.workflow-card.tst .workflow-path li:last-child{background:#f1edf8;color:#4c3574}
+.workflow-path small{display:block;font-size:.69rem;font-weight:550;margin-top:3px}
+.workflow-legend{list-style:none;padding:0;margin:0 0 15px;display:flex;gap:8px 15px;flex-wrap:wrap;color:#314d65;font-size:.74rem}
+.workflow-legend li{display:flex;gap:6px;align-items:center}
+.workflow-key{width:12px;height:12px;border-radius:3px;display:inline-block;background:#156780;flex:none}
+.workflow-key.tst{background:#785418}
+.workflow-key.positive{background:#60458d}
+.workflow-axis{display:flex;justify-content:space-between;border-bottom:1px solid #cbd9e3;padding-bottom:5px;color:#47596b;font-size:.68rem;font-variant-numeric:tabular-nums}
+.workflow-sites{list-style:none;margin:5px 0 0;padding:0}
+.workflow-site{display:grid;gap:5px;padding:8px 0}
+.workflow-site-title{font-size:.82rem;font-weight:750}
+.workflow-track{display:flex;align-items:stretch;height:25px;background:#eaf0f4;border-radius:6px;overflow:hidden}
+.workflow-segment{display:grid;place-items:center;flex:none;width:var(--segment);box-shadow:inset -1px 0 #ffffff80;background:#156780;color:white;font-size:.71rem;font-weight:750;font-variant-numeric:tabular-nums}
+.workflow-segment.tst-first{background:#785418}
+.workflow-segment.tst-second{background:#865f26}
+.workflow-segment.positive{background:#60458d}
 .workflow-foot{margin:14px 0 0;color:#496477;font-size:.82rem}
+.workflow-notes{margin-top:14px;margin-bottom:0;background:white;padding:11px 13px;font-size:.83rem}
+.workflow-notes ul{margin:8px 0 0;padding-left:19px}
+.workflow-notes li+li{margin-top:4px}
 @media(max-width:680px){.workflow-grid{grid-template-columns:1fr}.workflow-topline{padding:0 14px}.workflow-heading{padding:14px}.workflow-card{padding:13px}}
 @media print{.workflow-dialog,.workflow-trigger{display:none!important}}
 </style>
@@ -305,31 +320,38 @@ main section h2,main section h3{color:var(--blue);letter-spacing:-.015em}
 <form method="dialog"><button type="submit" class="workflow-close" autofocus>Close</button></form>
 </div>
 <div class="workflow-body">
+<ul class="workflow-legend" aria-label="Chart legend">
+<li><span class="workflow-key tst" aria-hidden="true"></span>Routine TST step</li>
+<li><span class="workflow-key" aria-hidden="true"></span>Routine QFT-Plus test</li>
+<li><span class="workflow-key positive" aria-hidden="true"></span>Extra time if positive</li>
+</ul>
 <div class="workflow-grid">
-<section class="workflow-card tst">
-<h3>Two-step TST</h3><p>Tuberculin skin test</p>
-<ol class="workflow-steps">
-<li><strong>Step 1 · Place and read</strong><span>Placement, scheduling, check-in, reading and charting.</span></li>
-<li><strong>Step 2 · Repeat the routine workflow</strong><span>The model uses the same routine staff minutes for each step.</span></li>
+<section class="workflow-card tst" aria-labelledby="workflowTstTitle">
+<h3 id="workflowTstTitle">Two-step TST</h3>
+<ol class="workflow-path" aria-label="TST workflow">
+<li>Place and read<small>Step 1</small></li>
+<li>Place and read<small>Step 2</small></li>
+<li>Follow up<small>If positive</small></li>
 </ol>
-<div class="workflow-scroll"><table>
-<thead><tr><th scope="col">Surveyed TST site</th><th scope="col">One step</th><th scope="col">Both steps</th><th scope="col">Extra if positive</th></tr></thead>
-<tbody id="workflowTstRows"></tbody></table></div>
-<p class="workflow-foot" id="workflowTstNote"></p>
+<div class="workflow-axis" aria-hidden="true"><span>0</span><span>25</span><span>50</span><span>75</span><span>100 min</span></div>
+<ul class="workflow-sites" id="workflowTstRows" aria-label="TST staff minutes by surveyed site"></ul>
 </section>
-<section class="workflow-card">
-<h3>QFT-Plus IGRA</h3><p>Blood test</p>
-<ol class="workflow-steps">
-<li><strong>Draw and chart</strong><span>Staff collect the sample and record the draw.</span></li>
-<li><strong>Process the result and chart</strong><span>Routine minutes are the total modeled time per test.</span></li>
+<section class="workflow-card" aria-labelledby="workflowQftTitle">
+<h3 id="workflowQftTitle">QFT-Plus IGRA</h3>
+<ol class="workflow-path" aria-label="QFT-Plus workflow">
+<li>Draw blood</li>
+<li>Review and chart</li>
+<li>Follow up<small>If positive</small></li>
 </ol>
-<div class="workflow-scroll"><table>
-<thead><tr><th scope="col">Surveyed QFT-Plus site</th><th scope="col">Routine test</th><th scope="col">Extra if positive</th></tr></thead>
-<tbody id="workflowQftRows"></tbody></table></div>
-<p class="workflow-foot" id="workflowQftNote"></p>
+<div class="workflow-axis" aria-hidden="true"><span>0</span><span>25</span><span>50</span><span>75</span><span>100 min</span></div>
+<ul class="workflow-sites" id="workflowQftRows" aria-label="QFT-Plus staff minutes by surveyed site"></ul>
 </section>
 </div>
-<p class="workflow-foot">Positive follow-up minutes are added separately. TST routine times exclude non-return follow-up.</p>
+<details class="workflow-notes"><summary>Modeled timing and staff roles</summary>
+<p id="workflowTstNote"></p><p id="workflowQftNote"></p>
+<ul id="workflowRoles"></ul>
+<p class="workflow-foot">The purple segment applies only to positive results. Routine TST time excludes non-return follow-up.</p>
+</details>
 </div>
 </dialog>
 <script>
@@ -681,18 +703,33 @@ const workflowRoleLabels = {rn:'RN',ma:'MA',ph:'Phlebotomist'};
 function workflowRoleSummary(roles) {
   return Object.entries(roles).map(([role,minutes]) => workflowRoleLabels[role]+' '+fmt(minutes)+' min').join(' · ');
 }
-function workflowSiteCell(site,roles) {
-  return '<th scope="row">'+studySite(site)+'<span class="workflow-routine">'+workflowRoleSummary(roles)+'</span></th>';
+function workflowTimingBar(site,segments) {
+  const scaleMinutes = 100;
+  const label = segments.map(segment => segment.label+': '+fmt(segment.minutes)+' minutes').join(', ');
+  const bars = segments.map(segment =>
+    '<span aria-hidden="true" class="workflow-segment '+segment.kind+'" style="--segment:'+
+    (100*segment.minutes/scaleMinutes)+'%">'+fmt(segment.minutes)+'</span>').join('');
+  return '<li class="workflow-site"><span class="workflow-site-title">'+studySite(site)+
+    '</span><span class="workflow-track" role="img" aria-label="'+label+'">'+bars+'</span></li>';
 }
 function openWorkflow() {
-  element('workflowTstRows').innerHTML = Object.entries(observedTstWorkflows).map(([site,workflow]) => {
+  element('workflowTstRows').innerHTML = Object.keys(observedTstWorkflows).map(site => {
     const {visit,positive} = version3Profiles[site].hospitalTiming;
-    return '<tr>'+workflowSiteCell(site,workflow.routine)+'<td>'+fmt(visit[1])+'</td><td>'+fmt(2*visit[1])+'</td><td>'+fmt(positive[1])+'</td></tr>';
+    return workflowTimingBar(site,[
+      {kind:'tst-first',label:'First TST step',minutes:visit[1]},
+      {kind:'tst-second',label:'Second TST step',minutes:visit[1]},
+      {kind:'positive',label:'Extra time if positive',minutes:positive[1]}
+    ]);
   }).join('');
-  element('workflowQftRows').innerHTML = Object.entries(qftWorkflows).map(([site,workflow]) => {
+  element('workflowQftRows').innerHTML = Object.keys(qftWorkflows).map(site => {
     const {visit,positive} = version3Profiles[site].hospitalTiming;
-    return '<tr>'+workflowSiteCell(site,workflow.routine)+'<td>'+fmt(visit[0])+'</td><td>'+fmt(positive[0])+'</td></tr>';
+    return workflowTimingBar(site,[
+      {kind:'qft',label:'Routine QFT-Plus test',minutes:visit[0]},
+      {kind:'positive',label:'Extra time if positive',minutes:positive[0]}
+    ]);
   }).join('');
+  element('workflowRoles').innerHTML = [...Object.entries(observedTstWorkflows),...Object.entries(qftWorkflows)]
+    .map(([site,workflow]) => '<li><strong>'+studySite(site)+'</strong> · '+workflowRoleSummary(workflow.routine)+'</li>').join('');
   element('workflowTstNote').textContent = 'The four QFT-Plus sites use the three surveyed TST sites’ average: '+
     fmt(workflowMinutes(averageTstWorkflow.routine))+' minutes per step and '+
     fmt(workflowMinutes(averageTstWorkflow.positive))+' extra minutes per positive result.';
