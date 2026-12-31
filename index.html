@@ -265,7 +265,7 @@ main section h2,main section h3{color:var(--blue);letter-spacing:-.015em}
 <form class="inputs" id="scenario">
 <section><h2>Facility and workflow</h2>
 <div class="grid">
-<label>State<select id="state"></select></label>
+<label>Site / state<select id="state"></select></label>
 <label>Facility<select id="facility"><option>Hospital</option><option>Clinic</option></select></label>
 <label>QFT processing<select id="process"><option>Send out</option><option>In-house</option></select></label>
 <label>QFT sample draw<select id="draw"><option>PSC/Lab</option><option>In-house</option></select></label>
@@ -555,13 +555,12 @@ function calculate(input) {
 
 const element = id => document.getElementById(id);
 const form = element('scenario');
-element('state').replaceChildren(...Object.keys(profiles).map(state => new Option(state,state)));
+
 element('year').replaceChildren(...Object.keys(annualPrices.public).map(year => new Option(year,year)));
 function defaults() {
   hadNewHires = element('hires').valueAsNumber > 0;
-  element('state').value = 'Oregon';
+  setCalculatorSites('Oregon');
   element('year').value = '2026';
-  applyStateDefaults();
 }
 const count = new Intl.NumberFormat('en-US',{maximumFractionDigits:1});
 const money = new Intl.NumberFormat('en-US',{style:'currency',currency:'USD',maximumFractionDigits:2});
@@ -586,9 +585,10 @@ function render() {
   element('cash').disabled = element('fee').disabled = !clinic;
   element('qPrice').disabled = !manual;
   if (!clinic) input.fee = 0;
-  element('context').textContent = [tstVersions[activeVersion].label,input.state,input.facility,input.process,input.draw,input.positiveRateSource === 'excel' ? 'Excel Prototype' : 'Survey Inputs'].join(' · ');
+  element('context').textContent = [tstVersions[activeVersion].label,activeVersion === 3 ? studySite(input.state) : input.state,input.facility,input.process,input.draw,input.positiveRateSource === 'excel' ? 'Excel Prototype' : 'Survey Inputs'].join(' · ');
   const valid = form.checkValidity();
-  const data = valid ? calculate({...input,version:activeVersion}) : null;
+  const profile = calculatorProfiles()[input.state];
+  const data = valid && profile ? calculate({...input,version:activeVersion,studyProfile:profile}) : null;
   element('appliedPriceField').hidden = !volumeTier;
   element('appliedPriceHelp').hidden = input.priceSource === 'contract';
   if (volumeTier) {
@@ -625,7 +625,6 @@ function render() {
     '</div>';
   const legacy = (input.legacyXray ? '<p class="note alert">Excel X-ray handling is on. The financial headline can include X-rays when the cost table excludes them.</p>' : '')+
     (input.legacyReimbursement ? '<p class="note alert">Excel reimbursement handling is on. The workbook’s single-rate rule applies.</p>' : '');
-  const profile = profiles[input.state];
   const positiveNote = (name,rate) => input.positiveRateSource !== 'excel' && rate != null
     ? name+': '+fmt(rate*100)+'% of people screened.'
     : name+': estimated using the Excel Prototype.';
@@ -648,7 +647,7 @@ function render() {
     row('Price per test',data.qPrice,input.tPrice,'QFT: '+priceSource[input.priceSource]+'. TST: entered price.',value=>unitPrice.format(value))+
     row('Annual product cost',q.product,t.product,'Tests with a product charge × price per test.',usd,'total')+
     group('3. Workforce time and labor')+
-    row('Minutes per visit',data.visitMinutes?.[0] ?? null,data.visitMinutes?.[1] ?? null,'Visit times used for the selected state.')+
+    row(activeVersion === 3 && !clinic ? 'Routine minutes per QFT test / TST step' : 'Minutes per visit',data.visitMinutes?.[0] ?? null,data.visitMinutes?.[1] ?? null,activeVersion === 3 && !clinic ? 'The new-hire two-step TST scenario counts the routine TST time twice.' : 'Visit times used for the selected state.')+
     row('Extra minutes per positive result',data.qFollowUpMinutes ?? null,data.tFollowUpMinutes ?? null,'Follow-up times used for the selected state and facility.')+
     row('Minutes per non-return',null,data.nonreturnMinutes,'TST allocates time to each modeled non-return.',value=>value===null?'—':fmt(value))+
     row('Annual workforce hours',data.qHours,data.tHours,'Visit minutes plus positive follow-up minutes. TST non-returns use the non-return time in place of visit time. Divide by 60.',fmt,'total')+
@@ -664,8 +663,21 @@ function render() {
       : 'No patients entered. New hires and current employees generate $0 in reimbursement.',usd)+'</tbody></table></div>';
 }
 
+function calculatorProfiles() {
+  return activeVersion === 3 ? version3Profiles : profiles;
+}
+
+function setCalculatorSites(preferredSite) {
+  const selector = element('state');
+  const available = calculatorProfiles();
+  selector.replaceChildren(...Object.keys(available).map(site =>
+    new Option(activeVersion === 3 ? studySite(site) : site,site)));
+  selector.value = Object.hasOwn(available,preferredSite) ? preferredSite : 'Oregon';
+  applyStateDefaults();
+}
+
 function applyStateDefaults() {
-  const profile = profiles[element('state').value];
+  const profile = calculatorProfiles()[element('state').value];
   element('xPrice').value = profile.xray;
   element('nonreturn').value = profile.nonreturn ?? 25;
 }
@@ -768,6 +780,7 @@ const workflowCost = (roles,wages) => Object.entries(roles).reduce(
 const qftObservedWorkflows = Object.values(qftWorkflows);
 const averageQftPositiveMinutes = qftObservedWorkflows.reduce(
   (total,workflow) => total+workflowMinutes(workflow.positive),0)/qftObservedWorkflows.length;
+const modeledTstSites = new Set(['Minnesota','Oregon','Pennsylvania','Tennessee']);
 const version3Profiles = Object.fromEntries(
   [...Object.entries(profiles),[provisionalSite,tennesseeSite2]].map(([site,profile]) => {
     const isSite2 = site === provisionalSite;
@@ -777,6 +790,7 @@ const version3Profiles = Object.fromEntries(
     const qftLabor = isSite2 ? qftWorkflows.Tennessee : qft;
     return [site,{
       ...profile,
+      nonreturn:modeledTstSites.has(site) ? 17 : profile.nonreturn,
       hospitalTiming:{
         visit:[qft ? workflowMinutes(qft.routine) : 11,
           workflowMinutes(tst.routine)],
@@ -953,11 +967,10 @@ function renderFindings(hires) {
     qRate:61.98, drawRate:5, tRate:10.82, xray:true
   };
   const studyProfiles = Object.entries(publicationPreview ? version3Profiles : profiles);
-  const updatedNonreturnSites = ['Minnesota','Oregon','Pennsylvania','Tennessee'];
   const inputs = studyProfiles.map(([site,profile]) => [site,{
     ...scenario, state:site, xPrice:profile.xray,
     studyProfile:profile,
-    nonreturn:publicationPreview && updatedNonreturnSites.includes(site) ? 17 : (profile.nonreturn ?? 25)
+    nonreturn:profile.nonreturn ?? 25
   }]);
   const results = inputs.map(([state,input]) => {
     const defaultsRun = calculate({...input,positiveRateSource:'state'});
@@ -1084,7 +1097,9 @@ function showFindings(view) {
 for (const id of Object.keys(views)) element(id).addEventListener('click',() => showFindings(id));
 for (const version of [1,2,3]) {
   element('version'+version).addEventListener('click',() => {
+    const priorProfiles = calculatorProfiles();
     activeVersion = version;
+    if (priorProfiles !== calculatorProfiles()) setCalculatorSites(element('state').value);
     element('openWorkflow').hidden = version !== 3;
     element('paperFigureActions').hidden = version !== 3;
     studyPrices = pricesByVersion[version];
