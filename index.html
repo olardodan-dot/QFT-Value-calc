@@ -52,7 +52,7 @@ studyPricingForm.addEventListener('submit',async event => {
   studyPricingStatus.hidden = false;
   studyPricingStatus.textContent = 'Opening study tables…';
   try {
-    const response = await fetch('./v3-study-pricing.encrypted.json?v=40279e5');
+    const response = await fetch('./v3-study-pricing-hd.encrypted.json?v=b83dedc');
     if (!response.ok) throw new Error('Pricing file unavailable');
     const decoded = await decryptStudyPricing(await response.json(),password);
     studyPricingPassword.value = '';
